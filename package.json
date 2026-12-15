@@ -1,0 +1,21 @@
+{
+  "name": "ai-team-office",
+  "version": "1.0.0",
+  "description": "AI 团队 3D 办公室（Three.js + Node.js）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true,
+  "devDependencies": {
+    "playwright-core": "^1.49.1",
+    "three": "^0.170.0"
+  }
+}

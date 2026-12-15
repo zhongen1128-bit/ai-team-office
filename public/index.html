@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>AI 团队 3D 办公室</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<canvas id="scene" aria-label="3D 办公室"></canvas>
+<header class="topbar">
+  <div class="brand"><span class="logo">🏢</span><span class="title">AI 团队 3D 办公室</span></div>
+  <div class="btc" id="btcChip" title="BTC/USD 24小时行情"><span class="btc-sym">₿</span><span id="btcPrice">--</span><span id="btcChange" class="chg">--</span></div>
+  <div class="actions">
+    <button id="btnDayNight" type="button" title="昼夜切换">🌗 自动</button>
+    <button id="btnDemo" type="button" title="演示模式">🎬 演示模式</button>
+    <button id="btnPanel" type="button" class="only-mobile" title="团队面板">👥</button>
+  </div>
+</header>
+<div id="demoBanner" class="demo-banner" hidden>🎬 演示模式 · 假数据自动轮播，不影响真实状态</div>
+<aside id="panel" class="panel">
+  <div class="panel-head">
+    <h2>团队状态</h2>
+    <div id="summary" class="summary"></div>
+  </div>
+  <ul id="botList" class="bot-list"></ul>
+  <div class="panel-foot"><span id="conn">连接中…</span> · 每 5 秒刷新 · 点击成员定位</div>
+</aside>
+<div id="legend" class="legend"></div>
+<div id="toast" class="toast" hidden></div>
+<noscript><div class="noscript">需要启用 JavaScript 才能查看 3D 办公室。</div></noscript>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

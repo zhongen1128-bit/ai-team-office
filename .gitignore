@@ -1,0 +1,13 @@
+node_modules/
+logs/
+run/
+data/state.json
+data/*.tmp
+*.tmp
+PUBLIC_URL.txt
+screenshots-review/
+.env
+.env.*
+*.log
+tokens*.json
+TUNNEL_URL.txt

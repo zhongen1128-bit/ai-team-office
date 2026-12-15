@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+// 用法: office-report <BOT> <STATE> "说明"
+// 例:   office-report GROK WORKING "生成日报"
+'use strict';
+const fs = require('fs');
+const args = process.argv.slice(2);
+let admin = false;
+const pos = [];
+for (const a of args) { if (a === '--admin') admin = true; else if (a === '-h' || a === '--help') { usage(0); } else pos.push(a); }
+function usage(code) {
+  console.log('用法: office-report <BOT> <STATE> "说明"\n状态: WORKING 工作中 | THINKING 思考中 | BROWSING 浏览网页 | HELP 需要帮助 | IDLE 空闲 | DONE 已完成\n例:   office-report GROK WORKING "生成日报"\n环境变量: OFFICE_URL（默认读取 PUBLIC_URL.txt，否则 http://localhost:8788）, OFFICE_TOKEN_<BOT>\n选项: --admin 使用管理员密钥（可为任意 bot 上报）');
+  process.exit(code);
+}
+if (pos.length < 2) usage(1);
+const bot = pos[0].toUpperCase();
+const st = pos[1];
+const note = pos.slice(2).join(' ');
+// 默认上报地址：OFFICE_URL > 项目目录里的 PUBLIC_URL.txt（Render 公网地址）> 本机
+function defaultUrl() {
+  try {
+    const dir = require('path').dirname(fs.realpathSync(__filename));
+    const u = fs.readFileSync(require('path').join(dir, '..', 'PUBLIC_URL.txt'), 'utf8').trim();
+    if (/^https?:\/\//.test(u)) return u;
+  } catch {}
+  return 'http://localhost:8788';
+}
+const base = (process.env.OFFICE_URL || defaultUrl()).replace(/\/+$/, '');
+let token = admin ? process.env.OFFICE_ADMIN_TOKEN : (process.env['OFFICE_TOKEN_' + bot] || process.env.OFFICE_TOKEN);
+if (!token) {
+  try {
+    const s = JSON.parse(fs.readFileSync(process.env.OFFICE_SECRETS || '/home/box/ai-office-secrets/tokens.json', 'utf8'));
+    token = admin ? s.admin : (s.bots || {})[bot];
+  } catch (e) { console.error('读取密钥失败：请设置 OFFICE_TOKEN_' + bot); process.exit(2); }
+}
+if (!token) { console.error('找不到 ' + bot + ' 的密钥'); process.exit(2); }
+fetch(base + '/api/report', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+  body: JSON.stringify({ bot, state: st, note }),
+  signal: AbortSignal.timeout(70000),
+}).then(async r => {
+  const j = await r.json().catch(() => ({}));
+  if (r.ok) { console.log('✓ ' + j.bot + ' → ' + j.label + (j.note ? '：' + j.note : '')); process.exit(0); }
+  console.error('✗ 上报失败 (' + r.status + '): ' + (j.error || '')); process.exit(1);
+}).catch(e => { console.error('✗ 无法连接 ' + base + ': ' + e.message); process.exit(1); });

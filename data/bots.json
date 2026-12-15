@@ -1,0 +1,77 @@
+{
+  "bots": [
+    {
+      "id": "GROK",
+      "name": "总管",
+      "role": "调度中心 · 分派任务与汇总",
+      "color": "#f59e0b",
+      "room": "boss"
+    },
+    {
+      "id": "CONTENT",
+      "name": "内容创作BOT",
+      "role": "短视频与儿童内容创作",
+      "color": "#ec4899"
+    },
+    {
+      "id": "XWATCH",
+      "name": "X热门监测",
+      "role": "每日 X 热门帖子与视频监测",
+      "color": "#0ea5e9"
+    },
+    {
+      "id": "CODEX",
+      "name": "Codex工具人BOT",
+      "role": "编程与自动化脚本",
+      "color": "#10b981"
+    },
+    {
+      "id": "CLAUDE",
+      "name": "Claude Code工具人BOT",
+      "role": "代码编写与审查",
+      "color": "#d97706"
+    },
+    {
+      "id": "INTAKE",
+      "name": "报关-接单客服",
+      "role": "接单、收资料、客户沟通草稿",
+      "color": "#6366f1"
+    },
+    {
+      "id": "DOCS",
+      "name": "报关-制单审单员",
+      "role": "制单与单证审核",
+      "color": "#8b5cf6"
+    },
+    {
+      "id": "HSCODE",
+      "name": "报关-归类与税费专员",
+      "role": "HS 归类与税费测算（需引用来源）",
+      "color": "#ef4444"
+    },
+    {
+      "id": "TRACK",
+      "name": "报关-物流跟单员",
+      "role": "船期、物流节点跟踪",
+      "color": "#14b8a6"
+    },
+    {
+      "id": "POLICY",
+      "name": "报关-政策研究员",
+      "role": "海关政策研究与每日简报",
+      "color": "#84cc16"
+    },
+    {
+      "id": "FINANCE",
+      "name": "报关-财务结算员",
+      "role": "费用核算与结算草稿",
+      "color": "#eab308"
+    },
+    {
+      "id": "NEWBOT",
+      "name": "新 Bot",
+      "role": "待分配的新成员",
+      "color": "#94a3b8"
+    }
+  ]
+}
