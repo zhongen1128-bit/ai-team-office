@@ -363,10 +363,10 @@ function makeRobot(color) {
   return { group: g, headPivot, ant, ...limbs };
 }
 function makeBubble() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  const c = document.createElement('canvas'); c.width = 560; c.height = 160; // 加宽，长名字（如 Claude Code工具人BOT）不再被截断
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
-  sp.renderOrder = 10; sp.scale.set(3.0, 0.94, 1); sp.center.set(0.5, 0);
+  sp.renderOrder = 10; sp.scale.set(3.0 * 560 / 512, 0.94, 1); sp.center.set(0.5, 0);
   return { sprite: sp, canvas: c, ctx: c.getContext('2d'), tex };
 }
 function drawBubble(b, name, st, note) {
@@ -714,6 +714,100 @@ function setDemo(on) {
 btnDemo.addEventListener('click', () => setDemo(!demo));
 if (new URLSearchParams(location.search).has('demo')) setTimeout(() => setDemo(true), 1200);
 
+
+// ---------------- 气泡防重叠（屏幕空间布局） ----------------
+// 多个 bot 挤在休息区时，把互相遮挡或超出画面的气泡挪开，并用细线连回角色。
+// 气泡改为直接挂在场景上（世界坐标），便于自由偏移。
+const labelLines = new THREE.LineSegments(
+  new THREE.BufferGeometry(),
+  new THREE.LineBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false })
+);
+labelLines.frustumCulled = false; labelLines.renderOrder = 9; scene.add(labelLines);
+const _v = new THREE.Vector3(), _camDir = new THREE.Vector3();
+const BUBBLE_W = 3.0 * 560 / 512, BUBBLE_H = 0.94;
+const REF_DIST = HOME_CAM.distanceTo(HOME_TARGET);
+function uiRects() {
+  const W = innerWidth, H = innerHeight, rects = [];
+  const add = el => { if (!el || el.hidden) return; const r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) rects.push({ l: r.left - 4, t: r.top - 4, r: r.right + 4, b: r.bottom + 4 }); };
+  add(document.querySelector('.topbar')); add(document.getElementById('demoBanner')); add(document.getElementById('legend')); add(document.getElementById('panel'));
+  return { W, H, rects };
+}
+function hitsUi(rc, ui) {
+  if (rc.l < 8 || rc.t < 4 || rc.r > ui.W - 8 || rc.b > ui.H - 4) return true;
+  return ui.rects.some(u => rc.l < u.r && rc.r > u.l && rc.t < u.b && rc.b > u.t);
+}
+const overlapArea = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+function layoutBubbles() {
+  if (!bots.size) return;
+  camera.updateMatrixWorld();
+  const ui = uiRects();
+  const camRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const camUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  camera.getWorldDirection(_camDir);
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const PAD = 3;
+  const items = [];
+  for (const bot of bots.values()) {
+    const spr = bot.bubble.sprite;
+    if (spr.parent !== scene) scene.add(spr);
+    // 镜头拉近（点击定位）时气泡按距离缩小，保持屏幕上的大小接近默认视角，避免巨大气泡互相遮挡
+    {
+      const dAnchor = camera.position.distanceTo(_v.set(bot.group.position.x, bot.group.position.y + 2.05, bot.group.position.z));
+      const k = Math.min(1, dAnchor / REF_DIST);
+      spr.scale.set(BUBBLE_W * k, BUBBLE_H * k, 1);
+    }
+    const bob = Math.sin(clock.elapsedTime * 2 + bot.phase) * 0.04;
+    const anchor = new THREE.Vector3(bot.group.position.x, bot.group.position.y + 2.05 + bob, bot.group.position.z);
+    const depth = _v.copy(anchor).sub(camera.position).dot(_camDir);
+    const wpp = (2 * Math.max(depth, 0.1) * tanHalf) / ui.H; // 每像素对应的世界长度
+    const p = anchor.clone().project(camera);
+    const ax = (p.x * 0.5 + 0.5) * ui.W, ay = (-p.y * 0.5 + 0.5) * ui.H;
+    const w = spr.scale.x / wpp, h = spr.scale.y / wpp * (130 / 160); // 画布底部的尾巴不算主体
+    items.push({ bot, spr, anchor, wpp, ax, ay, w, h, x: ax, y: ay });
+  }
+  const rectOf = (it, x = it.x, y = it.y) => ({ l: x - it.w / 2 - PAD, r: x + it.w / 2 + PAD, t: y - it.h - PAD, b: y + PAD });
+  const placed = [];
+  // 先放选中的 bot，再按屏幕从左到右、从上到下
+  items.sort((a, b) => (b.bot.info.id === selected) - (a.bot.info.id === selected) || a.ax - b.ax || a.ay - b.ay);
+  const linePts = [];
+  for (const it of items) {
+    const cost = (x, y) => {
+      const rc = rectOf(it, x, y);
+      let c = hitsUi(rc, ui) ? 1e6 : 0;
+      for (const q of placed) c += overlapArea(rc, q) > 0 ? 1e4 + overlapArea(rc, q) : 0;
+      c += Math.hypot(x - it.ax, y - it.ay) * 0.5;
+      return c;
+    };
+    let best = { x: it.ax, y: it.ay, c: cost(it.ax, it.ay) };
+    if (best.c > Math.hypot(0, 0) + 1e3) {
+      const stepX = it.w * 0.25, stepY = it.h * 0.35;
+      for (let ring = 1; ring <= 40 && best.c > 1e3; ring++) {
+        for (let iy = -ring; iy <= ring; iy++) for (let ix = -ring; ix <= ring; ix++) {
+          if (Math.max(Math.abs(ix), Math.abs(iy)) !== ring) continue;
+          const x = it.ax + ix * stepX, y = it.ay + iy * stepY;
+          // 偏向往上/往两侧，少往下（避免盖住角色）
+          const c = cost(x, y) + (iy > 0 ? iy * 2 : 0);
+          if (c < best.c) best = { x, y, c };
+        }
+        if (best.c < 1e3 && ring > 2) break;
+      }
+    }
+    it.x = best.x; it.y = best.y;
+    placed.push(rectOf(it));
+  }
+  for (const it of items) {
+    const dx = it.x - it.ax, dy = it.y - it.ay;
+    const pos = it.anchor.clone().addScaledVector(camRight, dx * it.wpp).addScaledVector(camUp, -dy * it.wpp);
+    it.spr.position.copy(pos);
+    if (Math.hypot(dx, dy) > 6) {
+      // 连线从气泡底部中心到角色头顶
+      linePts.push(pos.x, pos.y, pos.z, it.anchor.x, it.anchor.y - 0.35, it.anchor.z);
+    }
+  }
+  labelLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePts, 3));
+  labelLines.geometry.attributes.position.needsUpdate = true;
+  labelLines.visible = linePts.length > 0;
+}
 // ---------------- 主循环 ----------------
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
@@ -734,6 +828,7 @@ function frame() {
   star.rotation.y += dt;
   if (isNight) xmasLights.forEach((o, i) => o.material.emissiveIntensity = 0.8 + Math.sin(t * 3 + i) * 0.7);
   controls.update();
+  layoutBubbles();
   renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(frame);
