@@ -42,7 +42,7 @@ office-report HSCODE 需要帮助 "资料不全"
 
 英文代码和中文标签都可以用（也接受 完成、求助、待命 等别名）。
 
-Bot 代码：GROK（总管）、CONTENT、XWATCH、CODEX、CLAUDE、INTAKE、DOCS、HSCODE、TRACK、POLICY、FINANCE、NEWBOT。
+Bot 代码：GROK（总管）、CONTENT、XWATCH、CODEX、CLAUDE、INTAKE、DOCS、HSCODE、TRACK、POLICY、FINANCE、NEWBOT、ZJPORT（湛江港物流运输专员）、OILLEAD（动物油贸易团队总管）、OILSBUY（动物油原料寻源采购员）、OILCOST（动物油贸易成本核算员）。
 
 环境变量（可选）：
 - `OFFICE_URL`：上报地址。默认读取 `PUBLIC_URL.txt`（Render 公网地址）；文件不存在时用 `http://localhost:8788`

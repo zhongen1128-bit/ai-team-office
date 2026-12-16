@@ -26,8 +26,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(isMobile ? 58 : 48, window.innerWidth / window.innerHeight, 0.1, 300);
-const HOME_CAM = isMobile ? new THREE.Vector3(0, 44, 22) : new THREE.Vector3(7.5, 27, 32);
-const HOME_TARGET = isMobile ? new THREE.Vector3(0, 0, 2.5) : new THREE.Vector3(6.5, 0, 2);
+const HOME_CAM = isMobile ? new THREE.Vector3(-2.5, 56, 27) : new THREE.Vector3(4.5, 29, 34);
+const HOME_TARGET = isMobile ? new THREE.Vector3(-2.5, 0, 2.5) : new THREE.Vector3(4.5, 0, 2);
 camera.position.copy(HOME_CAM);
 const controls = new OrbitControls(camera, canvas);
 controls.target.copy(HOME_TARGET);
@@ -115,7 +115,7 @@ function rug(x, z, w, d, color) {
 }
 rug(-13, -8, 9.6, 7.6, '#d6c3a5');   // 总管室
 rug(13, -8, 9.6, 7.6, '#c9d7e8');    // 会议室
-rug(0, 2.2, 21.5, 10.5, '#dfe6ee');  // 开放工位
+rug(-2.5, 2.2, 26.5, 10.5, '#dfe6ee'); // 开放工位（向左扩展，含新增工位列）
 rug(-12.5, 12.3, 10.5, 5.8, '#e9d5c4'); // 休息区
 rug(12.5, 12.3, 10.5, 5.8, '#efe3cf');  // 茶水间
 rug(0, -8, 9, 7.6, '#e3ddd0');       // 大厅
@@ -245,9 +245,10 @@ function drawBtcScreen(d) {
 }
 drawBtcScreen(null);
 
-// 开放工位：11 张桌子（4 列 × 3 行）
+// 开放工位：15 张桌子（原 4 列 × 3 行 + 左侧新增 1 列 × 3 行）
 const DESK_SLOTS = [];
 for (let i = 0; i < 12; i++) { const col = i % 4, row = Math.floor(i / 4); DESK_SLOTS.push({ x: -7.5 + col * 5, z: -0.6 + row * 3.4 }); }
+for (let row = 0; row < 3; row++) DESK_SLOTS.push({ x: -12.5, z: -0.6 + row * 3.4 }); // 左列 x=-12.5：在总管室前墙(z=-4)之前、休息区(z≈9.4)之后
 // 休息区
 {
   // 左侧沙发（面向 +x）
@@ -274,7 +275,13 @@ const LOUNGE_SEATS = [
   { x: -12.5, z: 10.4, rot: 0, exit: [[-12.5, CORRIDOR_Z]], seat: true, low: true },
   { x: -10, z: 10.4, rot: 0, exit: [[-10, CORRIDOR_Z]], seat: true, low: true },
   { x: -8.6, z: 12.6, rot: -Math.PI / 2, exit: [[-8.6, CORRIDOR_Z]], seat: true, low: true },
+  // 休息区右侧空地的懒人沙发（成员增加后避免多人挤同一个座位）
+  { x: -5.6, z: 10.6, rot: 0, exit: [[-5.6, CORRIDOR_Z]], seat: true, low: true },
+  { x: -3.8, z: 10.6, rot: 0, exit: [[-3.8, CORRIDOR_Z]], seat: true, low: true },
+  { x: -2.0, z: 10.6, rot: 0, exit: [[-2.0, CORRIDOR_Z]], seat: true, low: true },
+  { x: -0.2, z: 10.6, rot: 0, exit: [[-0.2, CORRIDOR_Z]], seat: true, low: true },
 ];
+for (const [i, bx] of [-5.6, -3.8, -2.0, -0.2].entries()) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), mat(['#0ea5e9', '#f59e0b', '#22c55e', '#ec4899'][i])); b.scale.y = 0.6; b.position.set(bx, 0.28, 10.6); b.castShadow = true; scene.add(b); }
 // 茶水间（圣诞装饰）
 const xmasLights = [];
 let star;
