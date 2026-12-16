@@ -26,8 +26,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(isMobile ? 58 : 48, window.innerWidth / window.innerHeight, 0.1, 300);
-const HOME_CAM = isMobile ? new THREE.Vector3(-2.5, 56, 27) : new THREE.Vector3(4.5, 29, 34);
-const HOME_TARGET = isMobile ? new THREE.Vector3(-2.5, 0, 2.5) : new THREE.Vector3(4.5, 0, 2);
+const HOME_CAM = isMobile ? new THREE.Vector3(-4.5, 64, 30) : new THREE.Vector3(4.5, 29, 34);
+const HOME_TARGET = isMobile ? new THREE.Vector3(-4.5, 0, 2.5) : new THREE.Vector3(4.5, 0, 2);
 camera.position.copy(HOME_CAM);
 const controls = new OrbitControls(camera, canvas);
 controls.target.copy(HOME_TARGET);
@@ -115,7 +115,7 @@ function rug(x, z, w, d, color) {
 }
 rug(-13, -8, 9.6, 7.6, '#d6c3a5');   // 总管室
 rug(13, -8, 9.6, 7.6, '#c9d7e8');    // 会议室
-rug(-2.5, 2.2, 26.5, 10.5, '#dfe6ee'); // 开放工位（向左扩展，含新增工位列）
+rug(0, 2.2, 21.5, 10.5, '#dfe6ee');  // 开放工位
 rug(-12.5, 12.3, 10.5, 5.8, '#e9d5c4'); // 休息区
 rug(12.5, 12.3, 10.5, 5.8, '#efe3cf');  // 茶水间
 rug(0, -8, 9, 7.6, '#e3ddd0');       // 大厅
@@ -245,10 +245,9 @@ function drawBtcScreen(d) {
 }
 drawBtcScreen(null);
 
-// 开放工位：15 张桌子（原 4 列 × 3 行 + 左侧新增 1 列 × 3 行）
+// 开放工位：4 列 × 3 行（财务结算员 FINANCE 的桌子在财务室）
 const DESK_SLOTS = [];
 for (let i = 0; i < 12; i++) { const col = i % 4, row = Math.floor(i / 4); DESK_SLOTS.push({ x: -7.5 + col * 5, z: -0.6 + row * 3.4 }); }
-for (let row = 0; row < 3; row++) DESK_SLOTS.push({ x: -12.5, z: -0.6 + row * 3.4 }); // 左列 x=-12.5：在总管室前墙(z=-4)之前、休息区(z≈9.4)之后
 // 休息区
 {
   // 左侧沙发（面向 +x）
@@ -275,13 +274,34 @@ const LOUNGE_SEATS = [
   { x: -12.5, z: 10.4, rot: 0, exit: [[-12.5, CORRIDOR_Z]], seat: true, low: true },
   { x: -10, z: 10.4, rot: 0, exit: [[-10, CORRIDOR_Z]], seat: true, low: true },
   { x: -8.6, z: 12.6, rot: -Math.PI / 2, exit: [[-8.6, CORRIDOR_Z]], seat: true, low: true },
-  // 休息区右侧空地的懒人沙发（成员增加后避免多人挤同一个座位）
-  { x: -5.6, z: 10.6, rot: 0, exit: [[-5.6, CORRIDOR_Z]], seat: true, low: true },
-  { x: -3.8, z: 10.6, rot: 0, exit: [[-3.8, CORRIDOR_Z]], seat: true, low: true },
-  { x: -2.0, z: 10.6, rot: 0, exit: [[-2.0, CORRIDOR_Z]], seat: true, low: true },
-  { x: -0.2, z: 10.6, rot: 0, exit: [[-0.2, CORRIDOR_Z]], seat: true, low: true },
 ];
-for (const [i, bx] of [-5.6, -3.8, -2.0, -0.2].entries()) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), mat(['#0ea5e9', '#f59e0b', '#22c55e', '#ec4899'][i])); b.scale.y = 0.6; b.position.set(bx, 0.28, 10.6); b.castShadow = true; scene.add(b); }
+// 财务室 x -19.85..-11.3, z -3.9..8.0（总管室前方、休息区后方、开放工位左侧）
+// 右侧玻璃墙 z 5.4..7.4 为门口，通向开放工位左侧通道，再到走廊 z=8.3；只做装饰，不含任何金额或账户信息
+rug(-15.6, 2.05, 8.5, 11.9, '#d3e6d3');
+glassWall(-15.6, -3.9, 8.5, true);
+glassWall(-11.3, -0.25, 7.3, false); glassWall(-11.3, 7.7, 0.6, false);
+{
+  // 后侧文件柜 + 文件夹
+  box(3.2, 1.5, 0.6, '#94a3b8', -17.6, 0.75, -3.35);
+  for (let i = 0; i < 3; i++) box(3.0, 0.04, 0.02, '#64748b', -17.6, 0.4 + i * 0.45, -3.04);
+  for (let i = 0; i < 5; i++) box(0.12, 0.36, 0.4, ['#eab308', '#3b82f6', '#ef4444', '#22c55e', '#f97316'][i], -18.8 + i * 0.16, 1.68, -3.35);
+  // 保险箱（装饰）
+  box(1.0, 1.2, 0.9, '#334155', -12.3, 0.6, -3.15);
+  box(0.8, 1.0, 0.04, '#475569', -12.3, 0.6, -2.68);
+  cyl(0.13, 0.13, 0.06, 12, '#cbd5e1', -12.3, 0.66, -2.64).rotation.x = Math.PI / 2;
+  box(0.22, 0.04, 0.05, '#e2e8f0', -12.02, 0.42, -2.64);
+  // 墙上的柱状图（装饰，没有数字）
+  box(2.2, 1.4, 0.06, '#ffffff', -14.6, 1.75, -3.82);
+  box(2.3, 0.06, 0.08, '#64748b', -14.6, 1.02, -3.8);
+  [0.35, 0.6, 0.48, 0.85, 0.7].forEach((h, i) => box(0.26, h, 0.04, ['#eab308', '#0ea5e9', '#22c55e', '#f97316', '#8b5cf6'][i], -15.4 + i * 0.4, 1.05 + h / 2, -3.77));
+  // 绿植、访客椅
+  plantAt(-19.2, -3.2, 1.0); plantAt(-12.0, 7.3, 0.9);
+  chair(-13.2, 3.6, '#64748b', Math.PI); chair(-12.5, 2.4, '#64748b', Math.PI);
+  // 门口地垫
+  rug(-11.3, 6.4, 1.2, 1.8, '#a7c4a0');
+}
+zoneLabel('💰 财务室', -15.6, 3.3, -3.4);
+const FINANCE_DESK = { x: -15.6, z: 1.6 };
 // 茶水间（圣诞装饰）
 const xmasLights = [];
 let star;
@@ -397,6 +417,7 @@ function makeHelpMarker() {
 }
 
 const bots = new Map(); // id -> bot object
+let FINANCE_INDEX = Infinity; // FINANCE 在名单中的位置，之后的成员顺延补上空出的工位
 const pickables = [];
 function spotFor(bot, st) {
   if (st === 'IDLE') return bot.lounge;
@@ -405,15 +426,32 @@ function spotFor(bot, st) {
 function createBot(info, index) {
   const r = makeRobot(info.color);
   const isBoss = info.id === 'GROK';
+  const isFinance = info.id === 'FINANCE';
   let deskSpot;
-  if (isBoss) {
+  if (isFinance) {
+    // 财务结算员：桌子放在财务室里
+    const { x, z } = FINANCE_DESK;
+    desk(x, z, info.color);
+    chair(x, z - 0.9, info.color);
+    // 桌面装饰：计算器、账本、硬币（无数字）
+    box(0.34, 0.04, 0.46, '#334155', x - 0.75, 0.82, -0.1 + z);
+    for (let i = 0; i < 6; i++) box(0.06, 0.012, 0.06, '#cbd5e1', x - 0.83 + (i % 3) * 0.08, 0.846, z - 0.2 + Math.floor(i / 3) * 0.09);
+    box(0.5, 0.05, 0.36, '#166534', x + 0.75, 0.825, z - 0.12);
+    box(0.46, 0.012, 0.32, '#fefce8', x + 0.75, 0.856, z - 0.12);
+    cyl(0.09, 0.09, 0.03, 12, '#facc15', x + 0.45, 0.815, z - 0.32);
+    deskSpot = { x, z: z - 0.85, rot: 0, exit: [[x, 6.4], [-10.2, 6.4], [-10.2, CORRIDOR_Z]], seat: true };
+    const plate = textSprite(info.name, { size: 28, bg: '#fff', border: info.color, scale: 0.7 });
+    plate.position.set(x, 1.0, z + 0.62); scene.add(plate);
+    const role = textSprite(info.role, { size: 20, bg: 'rgba(15,23,42,0.75)', color: '#fff', scale: 0.62 });
+    role.position.set(x, 0.62, z + 0.62); scene.add(role);
+  } else if (isBoss) {
     desk(-13, -7.6, info.color, true);
     chair(-13, -8.5, '#1f2937');
     deskSpot = { x: -13, z: -8.45, rot: 0, exit: [[-10.5, -8.45], [-10.5, -3.2], [-10.5, CORRIDOR_Z]], seat: true };
     const plate = textSprite('👑 ' + info.name + ' · ' + info.id, { size: 30, bg: '#fff', border: info.color, scale: 0.75 });
     plate.position.set(-13, 1.05, -6.85); scene.add(plate);
   } else {
-    const slot = DESK_SLOTS[index - 1];
+    const slot = DESK_SLOTS[index - 1 - (index > FINANCE_INDEX ? 1 : 0)];
     desk(slot.x, slot.z, info.color);
     chair(slot.x, slot.z - 0.9, info.color);
     const aisle = slot.x + 2.5;
@@ -643,6 +681,7 @@ function showToast(msg) { toast.textContent = msg; toast.hidden = false; clearTi
 let demo = false, initialized = false;
 function applyState(list) {
   if (!initialized) {
+    FINANCE_INDEX = list.findIndex(b => b.id === 'FINANCE'); if (FINANCE_INDEX < 0) FINANCE_INDEX = Infinity;
     list.forEach((b, i) => createBot(b, i));
     buildList(); initialized = true;
     list.forEach(b => setBotState(bots.get(b.id), STATE_META[b.state] ? b.state : 'IDLE', b.note, b.updatedAt, true));
